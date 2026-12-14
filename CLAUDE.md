@@ -34,17 +34,29 @@ Web app for an inline-skating community in Madrid: predefined routes, skate meet
 attendance, reviews, favorites and photos with moderation. The project **already exists and works**
 (V2 in Express); here we port it to FastAPI **without breaking the frontend**.
 
-> **CURRENT STATE (23-jul, post-D9): the backend CORE is COMPLETE and live in production** — auth,
-> routes, route-calls (CRUD + status scheduler + Telegram + rate limit + cover-photo upload),
-> attendances. 119 tests green. **NEXT phase = FRONTEND (Fase 7)**, which begins with a BACKEND
-> task done here first: **full route-call editing including meeting points** (PATCH accepts
-> `meetingPoints` + an Alembic migration adding `updatedAt` to `meeting_points`) BEFORE the edit UI.
-> Also pending (frontend repo): a timezone bug in `date-utils.ts` (pin `Europe/Madrid`).
-> Reviews / favorites / photos-galleries / moderation stay parked (post-presentation).
+> **CURRENT STATE (14-dec-2026, post-presentation):** the bootcamp presentation (27-jul) is done.
+> There is **no deadline** now: the goal is to **finish the migration with backend best practices
+> and launch to real production**, then continue the frontend plan.
+>
+> - **Live in FastAPI (119 tests green):** auth (+ `GET /api/auth/me`, D26), Clerk webhook, routes,
+>   route-calls (CRUD + scheduler + Telegram + rate limit), attendances, `POST /api/photos`
+>   (route-call cover only).
+> - **Favorites (T-22/T-23, D27): DONE 15-dec** on `feature/favorites` (136 tests green) — live in
+>   prod once promoted develop → main.
+> - **NOT ported yet — and the production frontend already calls them (404/405 in prod today):**
+>   **reviews, the rest of photos** (listing, galleries, my-photos, moderation,
+>   soft-delete, `PATCH .../cover-photo`), and **config** (verify whether the front uses it).
+> - Frontend Fase 7 so far: pnpm, error handling, edit/cancel/delete UIs, timezone fix — done (D14/D15).
+>
+> **Post-presentation roadmap (in order — see §8 for detail):** Fase A complete the migration →
+> Fase B meeting-points editing (committed feature) + Telegram cover bug → Fase C security
+> hardening before opening to the public → Fase D "retire Express" DB migration → Fase E quality
+> (Ruff, local test DB, OpenAPI, coverage) → Fase F frontend plan.
 
 - Frontend (NOT touched from this repo): Next.js 16 + Clerk + TanStack Query, deployed on Vercel.
+  Repo clone: `C:\NANA\Nana-programacion\Proyectos\los-inmaduros-frontend`.
 - Database: PostgreSQL on Supabase (the same one the current Express backend uses).
-- Bootcamp final project (Factoría F5). Code freeze on **July 25**; presentation on July 27.
+- Bootcamp final project (Factoría F5), presented on July 27, 2026. Now evolving towards a real launch.
 - The author is a junior developer: comment the code clearly and explain non-obvious decisions
   in your summaries.
 
@@ -75,7 +87,7 @@ clear improvement that would require changing the contract or touching the front
 Real example already applied through this process: D5 (review DELETE widened from
 "author only" to "author or ADMIN").
 
-## 3. Stack and confirmed decisions (D1–D24)
+## 3. Stack and confirmed decisions (D1–D27)
 
 | Piece | Tool |
 |---|---|
@@ -184,6 +196,20 @@ Recorded decisions (summary; full detail lives in Notion):
   (`_WEEKDAYS_ES`/`_MONTHS_ES`), NOT `locale.setlocale` (avoids depending on locales installed on
   Render). Required passing paces + point names/times into the notification. E2E-verified against the
   real Telegram channel. D8 session (22-jul).
+- **D25**: (frontend scope, recorded in Notion) ESLint pinned to `^9.39.5` — `eslint-plugin-react`
+  has no ESLint 10 support yet. D14 frontend session (24-jul).
+- **D26**: `GET /api/auth/me` (addition over Express) returns the private `UserOut` (incl. `email`,
+  `role`) of the current session, so the frontend can decide which owner/admin UI to render. A UX
+  convenience, NOT a security boundary (services still enforce 403). No rate limiter. First labelled
+  "D25" in commit `dc7df20`; renumbered because D25 was already taken in Notion. D15 session (26-jul).
+- **D27**: favorites contract alignment. `POST /api/routes/:routeId/favorites` returns the FLAT
+  favorite (`id, routeId, userId, createdAt`; Express embedded a `route` slice the frontend never
+  reads — its `Favorite` type is exactly the flat shape). `GET /api/favorites` embeds `route` as
+  the catalogue `RouteListItem` (superset of Express' slice → additive; lets a future "my
+  favorites" page reuse the catalogue card; still one query via `_route_with_aggregates_query`).
+  No rate limiter on the POST (contract never had it; IP keying would 429 a group on one wifi).
+  Fase A session (14-dec-2026).
+- **Next free decision number: D28.** Notion is the master list — check it before assigning one.
 
 ## 4. Architecture: domain-based structure
 
@@ -281,8 +307,58 @@ reference/express-backend # clone of the old Express backend, READ-ONLY, in .git
   SQLAlchemy 2.0, schemas are plain Pydantic v2.
 - Do not use the Supabase anon key on the server; only the service role key from the .env (D6).
 - Do not touch the `docs/` or `reference/` folders (they are the spec and read-only reference).
+  Exception: `docs/` is updated when a D-x decision is approved through the controlled process
+  (§2) or when the author asks for it.
 - Do not add heavy dependencies without justifying them.
 - Do not invent fields or endpoints that are not in the contract.
+
+## 8. Post-presentation roadmap (Dec 2026 →)
+
+Same working mode as always (§0): one task per session and per branch (`feature/<module>` from
+`develop`), step by step, tests alongside the code, promotion PR `develop → main` = deploy.
+Task IDs match the Notion Kanban ("📋 Kanban + Backlog — Migración FastAPI"). New debt → the
+Notion page "Deuda técnica y mejoras post-MVP".
+
+**Fase A — Complete the migration (P0: these endpoints are broken in production today)**
+1. **Favorites** — T-22 + T-23. Smallest module: a good way back into the codebase.
+2. **Reviews** — T-20 + T-21 (D5: delete by author or ADMIN; edit author-only; 409 on duplicate).
+3. **Photos, rest of the module** — T-25 (gallery upload contexts + "not both refs" rule),
+   T-26 (listing, my-photos, moderation queue, approve/reject, soft-delete), T-27
+   (`PATCH .../cover-photo`, replacing the previous file → fixes orphan files), T-29 (galleries,
+   D3), T-28 (tests), T-51 (validate size before reading the whole body).
+4. **Config** — T-30. Verify first whether the frontend calls `/api/config` (it seemed not to).
+5. **Smoke test** of the production frontend against the complete API — T-35.
+
+**Fase B — Committed features**
+6. **Meeting-points editing, backend first** — T-52: PATCH accepts `meetingPoints` (same rules as
+   create), first real DDL Alembic migration (`updatedAt` on `meeting_points`), recompute point
+   dates when `dateRoute` changes (or decide time-only storage). D-x. Then the UI (frontend).
+7. **Telegram uses the provisional image** — T-53: option A, `willUploadCover` flag, notify from
+   the cover-upload step. D-x + frontend task.
+
+**Fase C — Security hardening before opening to the public**
+8. T-54: enable RLS on all Supabase tables (no policies; the API uses the service role key). D-x.
+9. T-55: `authorized_parties` in `authenticate_request`; decide `user.deleted` semantics (webhook).
+10. T-56: production config check — `SUPABASE_SERVICE_ROLE_KEY` in Render, activate the D14
+    webhook in Clerk, `CORS_ORIGINS`, Telegram channel → real community channel.
+11. Frontend side: sanitize Tiptap HTML (XSS #2), `serverFetch` 404 vs 5xx (#7), protect
+    `/events/create` (#8).
+
+**Fase D — "Retire Express" bundle (only once Express is switched off)**
+12. T-57: one Alembic migration — camelCase → snake_case columns, `timestamp` → `timestamptz`
+    (retire `UTCDateTimeIn`), drop `_prisma_migrations` and `meeting_points.customName` (contract
+    + frontend change), photos context CHECK constraint.
+13. T-58: clean test data (keep `routes` + bucket `photos/routes`) right before launch.
+
+**Fase E — Quality**
+14. T-59 Ruff · T-60 local Postgres for tests · T-33 OpenAPI metadata/tags · T-34 coverage ·
+    T-61 rate limit keyed by `user.id` on authenticated routes · T-62 code cleanup
+    (`_to_route_call_detail_out` round-trip) and pending product decisions (attendance
+    soft-state vs hard delete, `_count` asymmetry, `title` length 100 vs 200).
+
+**Fase F — Frontend plan** (in the frontend repo): items on the Notion debt page, section
+"Frontend / Fase 7" + "Deuda de la sesión D15" (WhatsApp message for cancelled calls, Madrid ISO
+in the create form, cross-feature import, quick wins #5a/#6/#11, Vitest T-42, a11y T-50…).
 
 ---
 

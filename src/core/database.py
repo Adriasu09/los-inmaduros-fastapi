@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Text, create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from src.core.config import settings
 
@@ -25,6 +27,12 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# Reusable dependency alias (D12 Annotated style): `db: DbSession` in an endpoint
+# instead of `db: Session = Depends(get_db)` — no call in a default value (Ruff B008).
+DbSession = Annotated[Session, Depends(get_db)]
+
 
 def utcnow() -> datetime:
     """Naive UTC timestamp, matching the Prisma-created timestamp columns."""
