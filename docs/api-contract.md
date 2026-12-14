@@ -3,7 +3,7 @@
 > **Single source of truth** for the Express → FastAPI migration. The FastAPI backend must honor
 > this contract (routes and shapes) so the frontend keeps working without changes.
 > Obtained by reverse-engineering the Express V2 backend and verified against the frontend.
-> Version: post-presentation (Dec 2026) · decisions D1–D26 (master list in Notion) · goal: complete
+> Version: post-presentation (Dec 2026) · decisions D1–D27 (master list in Notion) · goal: complete
 > the migration and go to production. Modules NOT yet ported (they answer 404/405 in FastAPI today):
 > reviews, favorites, config and the rest of photos (everything except `POST /api/photos` cover).
 
@@ -134,17 +134,18 @@ Nested under `/api/routes/:routeId/favorites`:
 
 | Method | Route | What it does | Auth |
 |---|---|---|---|
-| POST | `/api/routes/:routeId/favorites` | Adds to favorites. 404 if the route does not exist; 409 if already favorited | Auth |
-| DELETE | `/api/routes/:routeId/favorites` | Removes from favorites. 404 if it was not favorited | Auth |
+| POST | `/api/routes/:routeId/favorites` | Adds to favorites (201, message "Route added to favorites successfully"). 404 "Route not found"; 409 "Route is already in your favorites" (also when two concurrent requests race on the unique index). **D27**: returns the flat favorite (`id, routeId, userId, createdAt`) — Express embedded a `route` slice the frontend never reads. **D27**: no rate limiter (Express had `creationLimiter`; the contract never listed it, and IP keying would 429 a group sharing a wifi — see T-61) | Auth |
+| DELETE | `/api/routes/:routeId/favorites` | Removes from favorites (200, message "Route removed from favorites successfully", no `data`). 404 "Favorite not found" if it was not favorited (the route itself is not checked, as in Express) | Auth |
 
 Flat under `/api/favorites`:
 
 | Method | Route | What it does | Auth |
 |---|---|---|---|
-| GET | `/api/favorites` | My favorite routes, newest first | Auth |
-| GET | `/api/favorites/check/:routeId` | Boolean `isFavorite`. 404 if the route does not exist | Auth |
+| GET | `/api/favorites` | My favorites, newest first, with `count`. **D27**: each item embeds `route` with the SAME shape as a catalogue item (`RouteListItem`: every route column + `averageRating` + `_count` of 4) — a superset of Express' slice (additive, nothing removed), so a future "my favorites" page can reuse the catalogue card. Currently unused by the frontend | Auth |
+| GET | `/api/favorites/check/:routeId` | `{ isFavorite: bool }`. 404 "Route not found" if the route does not exist | Auth |
 
-Uniqueness per (routeId, userId).
+Uniqueness per (routeId, userId). `:routeId` is validated as a UUID (400 on a malformed id, mirroring
+Express' Zod `.uuid()` — same as D20).
 
 ## photos — `/api/photos`
 
@@ -212,6 +213,7 @@ Statuses: ACTIVE, FLAGGED (reserved, unused), REJECTED, DELETED.
 | D23 | Telegram notification also on route-call delete (no link) |
 | D24 | Structured Spanish template for the create Telegram caption |
 | D26 | `GET /api/auth/me` returns the private `UserOut` of the current session (see auth section) |
+| D27 | Favorites: POST returns the flat favorite; the list embeds `route` as a catalogue `RouteListItem`; no rate limiter on POST |
 
 (D10–D12 and D25 are workflow/frontend-scope decisions, recorded in Notion. D25 = frontend ESLint
 downgrade to `^9.39.5`.)

@@ -3,21 +3,23 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import src.core.models_registry  # noqa: F401  (register all models before any is used)
 from src.attendances.router import flat_router as attendances_flat_router
 from src.attendances.router import nested_router as attendances_nested_router
-from slowapi.errors import RateLimitExceeded
-
-from src.auth.router import router as auth_router, webhook_router
+from src.auth.router import router as auth_router
+from src.auth.router import webhook_router
 from src.common.rate_limit import limiter, rate_limit_exceeded_handler
 from src.common.scheduler import start_scheduler
 from src.core.config import settings
 from src.core.database import get_db
 from src.core.exceptions import register_exception_handlers
-import src.core.models_registry  # noqa: F401  (register all models before any is used)
 from src.core.schemas import ApiResponse
+from src.favorites.router import flat_router as favorites_flat_router
+from src.favorites.router import nested_router as favorites_nested_router
 from src.photos.router import router as photos_router
 from src.route_calls.router import router as route_calls_router
 from src.routes.router import router as routes_router
@@ -69,6 +71,8 @@ def create_app() -> FastAPI:
     app.include_router(route_calls_router)
     app.include_router(attendances_nested_router)
     app.include_router(attendances_flat_router)
+    app.include_router(favorites_nested_router)
+    app.include_router(favorites_flat_router)
     app.include_router(photos_router)
 
     # GET + HEAD: FastAPI's @app.get answers GET only (unlike raw Starlette), so a

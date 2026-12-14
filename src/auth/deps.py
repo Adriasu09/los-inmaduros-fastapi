@@ -31,6 +31,11 @@ def get_current_user(
     return get_or_create_user(db, state.payload["sub"])
 
 
+# Reusable dependency alias (D12 Annotated style): `user: CurrentUser` in an
+# endpoint instead of `user: User = Depends(get_current_user)`.
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
 def require_admin(
     user: Annotated[User, Depends(get_current_user)],
 ) -> User:
