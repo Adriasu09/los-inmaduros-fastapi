@@ -41,8 +41,10 @@ attendance, reviews, favorites and photos with moderation. The project **already
 > - **Live in FastAPI (119 tests green):** auth (+ `GET /api/auth/me`, D26), Clerk webhook, routes,
 >   route-calls (CRUD + scheduler + Telegram + rate limit), attendances, `POST /api/photos`
 >   (route-call cover only).
+> - **Favorites (T-22/T-23, D27): DONE 15-dec** on `feature/favorites` (136 tests green) — live in
+>   prod once promoted develop → main.
 > - **NOT ported yet — and the production frontend already calls them (404/405 in prod today):**
->   **reviews, favorites, the rest of photos** (listing, galleries, my-photos, moderation,
+>   **reviews, the rest of photos** (listing, galleries, my-photos, moderation,
 >   soft-delete, `PATCH .../cover-photo`), and **config** (verify whether the front uses it).
 > - Frontend Fase 7 so far: pnpm, error handling, edit/cancel/delete UIs, timezone fix — done (D14/D15).
 >
@@ -85,7 +87,7 @@ clear improvement that would require changing the contract or touching the front
 Real example already applied through this process: D5 (review DELETE widened from
 "author only" to "author or ADMIN").
 
-## 3. Stack and confirmed decisions (D1–D26)
+## 3. Stack and confirmed decisions (D1–D27)
 
 | Piece | Tool |
 |---|---|
@@ -200,7 +202,14 @@ Recorded decisions (summary; full detail lives in Notion):
   `role`) of the current session, so the frontend can decide which owner/admin UI to render. A UX
   convenience, NOT a security boundary (services still enforce 403). No rate limiter. First labelled
   "D25" in commit `dc7df20`; renumbered because D25 was already taken in Notion. D15 session (26-jul).
-- **Next free decision number: D27.** Notion is the master list — check it before assigning one.
+- **D27**: favorites contract alignment. `POST /api/routes/:routeId/favorites` returns the FLAT
+  favorite (`id, routeId, userId, createdAt`; Express embedded a `route` slice the frontend never
+  reads — its `Favorite` type is exactly the flat shape). `GET /api/favorites` embeds `route` as
+  the catalogue `RouteListItem` (superset of Express' slice → additive; lets a future "my
+  favorites" page reuse the catalogue card; still one query via `_route_with_aggregates_query`).
+  No rate limiter on the POST (contract never had it; IP keying would 429 a group on one wifi).
+  Fase A session (14-dec-2026).
+- **Next free decision number: D28.** Notion is the master list — check it before assigning one.
 
 ## 4. Architecture: domain-based structure
 
