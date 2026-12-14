@@ -3,7 +3,9 @@
 > **Single source of truth** for the Express → FastAPI migration. The FastAPI backend must honor
 > this contract (routes and shapes) so the frontend keeps working without changes.
 > Obtained by reverse-engineering the Express V2 backend and verified against the frontend.
-> Version: Phase 4 closed · decisions D1–D14 · code freeze on July 25.
+> Version: post-presentation (Dec 2026) · decisions D1–D26 (master list in Notion) · goal: complete
+> the migration and go to production. Modules NOT yet ported (they answer 404/405 in FastAPI today):
+> reviews, favorites, config and the rest of photos (everything except `POST /api/photos` cover).
 
 ## Contract conventions
 
@@ -32,7 +34,7 @@
 
 | Method | Route | What it does | Auth |
 |---|---|---|---|
-| GET | `/api/auth/me` | **D25, addition over Express** (Fase 7): returns the local `User` row of the current session (`UserOut`: `id`, `clerkId`, `email`, `name`, `lastName`, `imageUrl`, `role`, `createdAt`, `updatedAt`). **No rate limiter** — unlike its neighbor below, this is a plain read the frontend calls on every page load (React Query dedupes/caches it) | Auth |
+| GET | `/api/auth/me` | **D26, addition over Express** (Fase 7; first labelled D25 in commit `dc7df20`, renumbered because D25 was already taken in Notion by the frontend ESLint fix): returns the local `User` row of the current session (`UserOut`: `id`, `clerkId`, `email`, `name`, `lastName`, `imageUrl`, `role`, `createdAt`, `updatedAt`). **No rate limiter** — unlike its neighbor below, this is a plain read the frontend calls on every page load (React Query dedupes/caches it) | Auth |
 | POST | `/api/auth/test-token` (with `authLimiter`) | **DEV ONLY** (D1): generates a Clerk JWT from an email (404 in production; 400 without email or with an invalid email format — EmailStr, deliberate improvement approved in D3 session; 404 if the email does not exist in Clerk) | Public |
 
 **Why `/me` exists:** the browser cannot query the database, only this API. `routeCall.organizerId`
@@ -199,8 +201,20 @@ Statuses: ACTIVE, FLAGGED (reserved, unused), REJECTED, DELETED.
 | D9 | Telegram notification without N8N: direct Bot API (`sendPhoto`/`sendMessage`) in `shared/notifications.py` with BackgroundTasks; P2, disabled by default; cleans Tiptap HTML and truncates the caption to 1024 chars |
 | D13 | Error envelope uses `message` (+ `errors` on 400 validation) instead of the Express `error` field — see "Error envelope" above |
 | D14 | Clerk webhook `POST /api/webhooks/clerk` (`user.updated`, svix-verified) keeps the local users mirror fresh; approved in the D3 session (fixes stale name/image after profile edits in Clerk) |
+| D15 | Backend deployed on Render free tier (Frankfurt) from `main`; Supabase Session pooler DSN |
+| D16 | Route-call edit is `PATCH /api/route-calls/:id` (was PUT); future `dateRoute`; only `SCHEDULED` editable |
+| D17 | Route-call detail uses the same `route`/`organizer` slices as the list |
+| D18 | Route-call management check order: 404 → permission (403) → state (400) |
+| D19 | Attendance POST/DELETE return the flat attendance; attendee list uses `UserPublicOut` |
+| D20 | `GET .../attendances/check` 404s on a missing route call; route-call ids validated as UUID |
+| D21 | Keep-alive: external pinger on `/health` + idempotent catch-up scheduler |
+| D22 | Telegram notification also on route-call edit |
+| D23 | Telegram notification also on route-call delete (no link) |
+| D24 | Structured Spanish template for the create Telegram caption |
+| D26 | `GET /api/auth/me` returns the private `UserOut` of the current session (see auth section) |
 
-(D10–D12 are workflow/frontend-scope decisions, recorded in Notion.)
+(D10–D12 and D25 are workflow/frontend-scope decisions, recorded in Notion. D25 = frontend ESLint
+downgrade to `^9.39.5`.)
 
 ## Target stack
 
