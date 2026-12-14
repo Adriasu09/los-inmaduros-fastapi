@@ -17,8 +17,17 @@ from src.routes.schemas import (
 )
 
 _ROUTE_COLUMNS = (
-    "id", "name", "slug", "image", "approximate_distance", "description",
-    "gpx_file_url", "map_embed_url", "level", "created_at", "updated_at",
+    "id",
+    "name",
+    "slug",
+    "image",
+    "approximate_distance",
+    "description",
+    "gpx_file_url",
+    "map_embed_url",
+    "level",
+    "created_at",
+    "updated_at",
 )
 
 
@@ -57,20 +66,29 @@ def _route_with_aggregates_query():
     )
 
 
+def _to_route_list_item(
+    route: Route, average, reviews: int, favorites: int, route_calls: int, photos: int
+) -> RouteListItem:
+    """One catalogue item from a row of `_route_with_aggregates_query`.
+
+    Single place that builds the catalogue shape: reused by favorites (D27).
+    """
+    return RouteListItem(
+        **_route_columns(route),
+        average_rating=_round_rating(average),
+        counts=RouteCounts(
+            reviews=reviews,
+            favorites=favorites,
+            route_calls=route_calls,
+            photos=photos,
+        ),
+    )
+
+
 def list_routes(db: Session) -> list[RouteListItem]:
     """Catalogue: every route ordered by name, with rating and counts."""
     rows = db.execute(_route_with_aggregates_query().order_by(Route.name.asc())).all()
-    return [
-        RouteListItem(
-            **_route_columns(route),
-            average_rating=_round_rating(average),
-            counts=RouteCounts(
-                reviews=reviews, favorites=favorites,
-                route_calls=route_calls, photos=photos,
-            ),
-        )
-        for route, average, reviews, favorites, route_calls, photos in rows
-    ]
+    return [_to_route_list_item(*row) for row in rows]
 
 
 def get_route_by_slug(
@@ -81,9 +99,7 @@ def get_route_by_slug(
     photos_limit: int = 20,
 ) -> RouteDetailOut:
     """Detail: the route + a page of reviews (with author) + ACTIVE photos."""
-    row = db.execute(
-        _route_with_aggregates_query().where(Route.slug == slug)
-    ).first()
+    row = db.execute(_route_with_aggregates_query().where(Route.slug == slug)).first()
     if row is None:
         raise NotFoundError("Route not found")
     route, average, reviews_count, favorites, route_calls, photos_count = row
@@ -116,8 +132,10 @@ def get_route_by_slug(
         **_route_columns(route),
         average_rating=_round_rating(average),
         counts=RouteCounts(
-            reviews=reviews_count, favorites=favorites,
-            route_calls=route_calls, photos=photos_count,
+            reviews=reviews_count,
+            favorites=favorites,
+            route_calls=route_calls,
+            photos=photos_count,
         ),
         reviews=[ReviewOut.model_validate(r) for r in reviews],
         photos=[PhotoOut.model_validate(p) for p in photos],
