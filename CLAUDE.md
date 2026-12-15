@@ -99,6 +99,7 @@ Real example already applied through this process: D5 (review DELETE widened fro
 | Scheduler | APScheduler |
 | Rate limiting | slowapi |
 | Tests | pytest + httpx (TestClient) |
+| Lint + format | Ruff (config in `pyproject.toml`, T-59) |
 
 Recorded decisions (summary; full detail lives in Notion):
 - **D1**: replicate `POST /api/auth/test-token` in development ONLY (404 in production). Used to
@@ -257,6 +258,14 @@ reference/express-backend # clone of the old Express backend, READ-ONLY, in .git
   `CamelModel` (snake_case fields, camelCase JSON) and datetimes use `UTCDateTime`
   (`core/schemas.py`), which serializes exactly like JS `Date.toISOString()` (`.000Z`).
 - **Naming**: code, classes, functions and comments in **English**. Endpoints identical to the contract.
+- **Dependencies (D12, enforced by Ruff `FAST002`/`B008` since T-59)**: always the `Annotated`
+  style, never `param = Depends(...)` / `Query(...)` / `Form(...)` as a default value. Use the
+  shared aliases `CurrentUser` (`auth/deps.py`) and `DbSession` (`core/database.py`);
+  `Annotated[int, Query(ge=1)] = 1` for query params.
+- **Lint/format (T-59)**: Ruff, configured in `pyproject.toml` (rules E, W, F, I, B, UP, SIM,
+  RUF, FAST; line length 88). Before every commit: `uv run ruff check .` and
+  `uv run ruff format .` must be clean. Shared test fixtures live in `tests/conftest.py`
+  (never import a fixture from another test module).
 - **Auth**: `get_current_user` validates the Clerk JWT (`authenticate_request`) and performs the
   user-sync (looks up by `clerkId`; creates the user with role USER if missing). `require_admin`
   builds on it. `optional_auth` for endpoints that behave differently with/without a session.

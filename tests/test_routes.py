@@ -104,7 +104,7 @@ def test_reviews_pagination_returns_the_requested_page(client_db, db_session, ro
     assert block["limit"] == 10
     assert block["totalCount"] == existing + 25
     assert block["hasPreviousPage"] is True
-    assert block["hasNextPage"] is (2 < -(-(existing + 25) // 10))  # ceil
+    assert block["hasNextPage"] is (-(-(existing + 25) // 10) > 2)  # ceil
 
 
 # Scenario: Only active photos are shown in the route detail

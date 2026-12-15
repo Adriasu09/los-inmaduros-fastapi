@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -234,7 +234,7 @@ TEST_WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"test-secret-for-auth-suite-3
 def signed_webhook_headers(payload: str, secret: str = TEST_WEBHOOK_SECRET) -> dict:
     """Sign a payload exactly like Clerk (svix) does."""
     msg_id = "msg_test_001"
-    timestamp = datetime.now(timezone.utc)
+    timestamp = datetime.now(UTC)
     signature = Webhook(secret).sign(msg_id, timestamp, payload)
     return {
         "svix-id": msg_id,

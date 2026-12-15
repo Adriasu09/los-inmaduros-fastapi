@@ -21,7 +21,7 @@ def attendee(as_user, db_session):
 
 
 def _count_rows(db_session, route_call_id, user_id) -> int:
-    """Number of attendance rows for a (route call, user) pair — for the no-dup checks."""
+    """Number of attendance rows for a (route call, user) pair (no-dup checks)."""
     return db_session.execute(
         select(func.count())
         .select_from(Attendance)

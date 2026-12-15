@@ -11,9 +11,9 @@ from src.core.database import Base, utcnow
 
 if TYPE_CHECKING:
     from src.favorites.models import Favorite
+    from src.photos.models import Photo
     from src.reviews.models import Review
     from src.route_calls.models import RouteCall
-    from src.photos.models import Photo
 
 
 class RouteLevel(enum.Enum):

@@ -1,7 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Request
 
 from src.attendances import service
 from src.attendances.schemas import (
@@ -10,10 +9,9 @@ from src.attendances.schemas import (
     MyAttendanceOut,
     RouteCallAttendeeOut,
 )
-from src.auth.deps import get_current_user
-from src.auth.models import User
+from src.auth.deps import CurrentUser
 from src.common.rate_limit import CREATION_LIMIT, CREATION_LIMIT_MESSAGE, limiter
-from src.core.database import get_db
+from src.core.database import DbSession
 from src.core.schemas import ApiResponse
 
 # Nested under a specific route call: /api/route-calls/{route_call_id}/attendances
@@ -32,8 +30,8 @@ flat_router = APIRouter(prefix="/api/attendances", tags=["Attendances"])
 )
 def check_attendance(
     route_call_id: UUID,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ):
     result = service.check_attendance(db, user.id, str(route_call_id))
     return ApiResponse[CheckOut](success=True, data=result)
@@ -49,8 +47,8 @@ def check_attendance(
 def confirm_attendance(
     request: Request,
     route_call_id: UUID,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ):
     attendance = service.confirm_attendance(db, user.id, str(route_call_id))
     return ApiResponse[AttendanceOut](
@@ -65,8 +63,8 @@ def confirm_attendance(
 )
 def cancel_attendance(
     route_call_id: UUID,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ):
     attendance = service.cancel_attendance(db, user.id, str(route_call_id))
     return ApiResponse[AttendanceOut](
@@ -79,7 +77,7 @@ def cancel_attendance(
     response_model=ApiResponse[list[RouteCallAttendeeOut]],
     response_model_exclude_unset=True,
 )
-def get_route_call_attendances(route_call_id: UUID, db: Session = Depends(get_db)):
+def get_route_call_attendances(route_call_id: UUID, db: DbSession):
     attendances = service.get_route_call_attendances(db, str(route_call_id))
     return ApiResponse[list[RouteCallAttendeeOut]](
         success=True, data=attendances, count=len(attendances)
@@ -92,7 +90,7 @@ def get_route_call_attendances(route_call_id: UUID, db: Session = Depends(get_db
     response_model_exclude_unset=True,
 )
 def get_user_attendances(
-    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    user: CurrentUser, db: DbSession
 ):
     attendances = service.get_user_attendances(db, user.id)
     return ApiResponse[list[MyAttendanceOut]](

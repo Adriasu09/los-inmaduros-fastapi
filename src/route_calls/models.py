@@ -10,10 +10,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import Base, utcnow
 
 if TYPE_CHECKING:
-    from src.auth.models import User
-    from src.routes.models import Route
     from src.attendances.models import Attendance
+    from src.auth.models import User
     from src.photos.models import Photo
+    from src.routes.models import Route
 
 
 class RoutePace(enum.Enum):

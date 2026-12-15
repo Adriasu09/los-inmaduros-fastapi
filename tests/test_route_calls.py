@@ -30,15 +30,6 @@ def valid_payload(**overrides) -> dict:
     return payload
 
 
-@pytest.fixture()
-def organizer(as_user, db_session):
-    """The authenticated fake user, persisted inside the savepoint bubble:
-    the POST inserts a real row whose organizerId FK must exist."""
-    db_session.add(as_user)
-    db_session.commit()  # savepoint, evaporates on rollback
-    return as_user
-
-
 def make_route_call(db_session, organizer, status, date_route) -> RouteCall:
     """Synthetic listing row (no meeting points needed for filter tests)."""
     route_call = RouteCall(

@@ -1,13 +1,11 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
+import src.core.models_registry  # noqa: F401  (registers all 8 models on Base.metadata)
 from alembic import context
-
 from src.core.config import settings
 from src.core.database import Base
-import src.core.models_registry  # noqa: F401  (registers all 8 models on Base.metadata)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -29,9 +27,7 @@ target_metadata = Base.metadata
 
 def include_object(object, name, type_, reflected, compare_to):
     """Keep Alembic away from tables that are not ours (Prisma's bookkeeping)."""
-    if type_ == "table" and name == "_prisma_migrations":
-        return False
-    return True
+    return not (type_ == "table" and name == "_prisma_migrations")
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

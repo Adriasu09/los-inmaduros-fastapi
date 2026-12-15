@@ -13,11 +13,11 @@ from src.routes.models import Route
 
 __all__ = [
     "Attendance",
-    "User",
     "Favorite",
+    "MeetingPoint",
     "Photo",
     "Review",
-    "MeetingPoint",
-    "RouteCall",
     "Route",
+    "RouteCall",
+    "User",
 ]

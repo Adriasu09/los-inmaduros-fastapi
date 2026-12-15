@@ -3,7 +3,7 @@ from sqlalchemy import select
 from src.photos.models import Photo, PhotoStatus
 from src.route_calls.models import RouteCall, RouteCallStatus
 from tests.conftest import FAKE_STORAGE_URL
-from tests.test_route_calls import FUTURE, make_route_call, organizer  # noqa: F401
+from tests.test_route_calls import FUTURE, make_route_call
 
 # A minimal valid JPEG upload part: (filename, bytes, content_type).
 JPEG = ("cover.jpg", b"\xff\xd8\xff\xe0fake-jpeg-bytes", "image/jpeg")

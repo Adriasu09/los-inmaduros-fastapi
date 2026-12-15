@@ -1,11 +1,9 @@
 from contextlib import asynccontextmanager
-from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 
 import src.core.models_registry  # noqa: F401  (register all models before any is used)
 from src.attendances.router import flat_router as attendances_flat_router
@@ -15,7 +13,7 @@ from src.auth.router import webhook_router
 from src.common.rate_limit import limiter, rate_limit_exceeded_handler
 from src.common.scheduler import start_scheduler
 from src.core.config import settings
-from src.core.database import get_db
+from src.core.database import DbSession
 from src.core.exceptions import register_exception_handlers
 from src.core.schemas import ApiResponse
 from src.favorites.router import flat_router as favorites_flat_router
@@ -79,13 +77,16 @@ def create_app() -> FastAPI:
     # HEAD probe 405s. UptimeRobot's free tier can ONLY send HEAD, so /health must
     # accept it to keep the service awake (D21). HEAD runs the handler and drops the
     # body — the SELECT 1 still verifies the DB.
-    @app.api_route(
+    # Two decorators instead of one api_route(methods=[GET, HEAD]): a single route
+    # with two methods gets ONE operationId, which OpenAPI flags as duplicated.
+    # HEAD stays out of the docs (it is just a liveness probe).
+    @app.head("/health", include_in_schema=False)
+    @app.get(
         "/health",
-        methods=["GET", "HEAD"],
         response_model=ApiResponse[dict],
         response_model_exclude_unset=True,
     )
-    def health(db: Annotated[Session, Depends(get_db)]):
+    def health(db: DbSession):
         """Healthcheck: real DB ping (SELECT 1), wrapped in the envelope."""
         db.execute(text("SELECT 1"))
         return ApiResponse[dict](

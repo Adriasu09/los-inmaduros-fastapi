@@ -7,7 +7,7 @@ from src.attendances.models import AttendanceStatus
 from src.auth.schemas import UserPublicOut
 from src.core.database import utcnow
 from src.core.schemas import CamelModel, UTCDateTime, UTCDateTimeIn
-from src.route_calls.models import MeetingPointType, RoutePace, RouteCallStatus
+from src.route_calls.models import MeetingPointType, RouteCallStatus, RoutePace
 from src.routes.models import RouteLevel
 
 

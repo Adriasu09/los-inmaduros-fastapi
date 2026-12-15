@@ -1,20 +1,19 @@
 from typing import Annotated
 from uuid import uuid4
 
+import pytest
 from fastapi import APIRouter, Depends
 from fastapi.testclient import TestClient
-import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import src.photos.service as _photos_service
 from src.auth.deps import get_current_user, require_admin
 from src.auth.models import User, UserRole
+from src.common.rate_limit import limiter
 from src.core.config import settings
-
-from src.common.rate_limit import limiter  # noqa: E402
-from src.core.database import engine, get_db, utcnow  # noqa: E402
-from src.main import app  # noqa: E402
-import src.photos.service as _photos_service  # noqa: E402
+from src.core.database import engine, get_db, utcnow
+from src.main import app
 
 settings.SCHEDULER_ENABLED = False
 
@@ -80,6 +79,20 @@ def as_admin():
     app.dependency_overrides[get_current_user] = lambda: user
     yield user
     app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.fixture()
+def organizer(as_user, db_session):
+    """The authenticated fake user, persisted inside the savepoint bubble:
+    route calls (and their photos) reference its organizerId FK.
+
+    Lives here, not in test_route_calls.py: conftest.py is pytest's mechanism to
+    share fixtures between test modules (importing a fixture from another test
+    module works, but linters see it as an unused import shadowed by a parameter).
+    """
+    db_session.add(as_user)
+    db_session.commit()  # savepoint, evaporates on rollback
+    return as_user
 
 
 @pytest.fixture()
