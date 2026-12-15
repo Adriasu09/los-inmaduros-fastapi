@@ -16,6 +16,15 @@ def test_health_returns_success_envelope(client):
     assert "message" not in body
 
 
+def test_health_answers_head_for_the_uptime_pinger(client):
+    # D21: UptimeRobot's free tier can ONLY send HEAD. If this ever 405s, the
+    # pinger fails, Render sleeps after 15 min and the in-process scheduler stops.
+    response = client.head("/health")
+
+    assert response.status_code == 200
+    assert response.content == b""  # HEAD: same handler, body dropped
+
+
 def test_unknown_route_returns_error_envelope(client):
     response = client.get("/does-not-exist")
 
