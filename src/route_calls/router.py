@@ -51,9 +51,7 @@ def list_route_calls(
     route_id: Annotated[str | None, Query(alias="routeId")] = None,
     upcoming: bool | None = None,
     pace: RoutePace | None = None,
-    month: Annotated[
-        str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
-    ] = None,
+    month: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ):

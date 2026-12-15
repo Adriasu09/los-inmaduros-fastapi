@@ -36,8 +36,10 @@ def add_photo(db, route_id: str, status: PhotoStatus) -> Photo:
     user = fake_user()
     db.add(user)
     photo = Photo(
-        route_id=route_id, user_id=user.id,
-        image_url=f"http://test.local/{status.value.lower()}.jpg", status=status,
+        route_id=route_id,
+        user_id=user.id,
+        image_url=f"http://test.local/{status.value.lower()}.jpg",
+        status=status,
     )
     db.add(photo)
     db.flush()
@@ -73,8 +75,15 @@ def test_detail_by_slug_includes_every_contract_block(client_db, route):
 
     assert body["success"] is True
     for key in (
-        "description", "level", "mapEmbedUrl", "gpxFileUrl",
-        "averageRating", "_count", "reviews", "photos", "reviewsPagination",
+        "description",
+        "level",
+        "mapEmbedUrl",
+        "gpxFileUrl",
+        "averageRating",
+        "_count",
+        "reviews",
+        "photos",
+        "reviewsPagination",
     ):
         assert key in data, f"missing block: {key}"
 

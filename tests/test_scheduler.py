@@ -30,7 +30,13 @@ def test_scheduler_transitions_only_the_overdue_ones(db_session, organizer):
 
     run_status_transitions(db_session)
 
-    for rc in (just_started, still_future, ongoing_recent, ongoing_old, scheduled_long_ago):
+    for rc in (
+        just_started,
+        still_future,
+        ongoing_recent,
+        ongoing_old,
+        scheduled_long_ago,
+    ):
         db_session.refresh(rc)
 
     assert just_started.status is RouteCallStatus.ONGOING  # past start

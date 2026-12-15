@@ -183,9 +183,7 @@ def test_list_returns_only_confirmed_attendees(client_db, db_session, make_user)
     second = make_user()
     make_attendance(db_session, route_call, first, AttendanceStatus.CONFIRMED)
     make_attendance(db_session, route_call, second, AttendanceStatus.CONFIRMED)
-    make_attendance(
-        db_session, route_call, make_user(), AttendanceStatus.CANCELLED
-    )
+    make_attendance(db_session, route_call, make_user(), AttendanceStatus.CANCELLED)
 
     # Public: no auth fixture in play
     response = client_db.get(f"/api/route-calls/{route_call.id}/attendances")
@@ -284,9 +282,7 @@ def test_my_attendances_without_auth_returns_401(client_db):
 # --- Reactivation invariant: one row per (route call, user) ----------------
 
 
-def test_rejoining_reuses_the_same_record(
-    client_db, attendee, db_session, make_user
-):
+def test_rejoining_reuses_the_same_record(client_db, attendee, db_session, make_user):
     route_call = make_route_call(
         db_session, make_user(), RouteCallStatus.SCHEDULED, FUTURE
     )

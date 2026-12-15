@@ -9,7 +9,9 @@ from tests.test_route_calls import FUTURE, make_route_call
 JPEG = ("cover.jpg", b"\xff\xd8\xff\xe0fake-jpeg-bytes", "image/jpeg")
 
 
-def _upload(client, *, file=JPEG, context="ROUTE_CALL_COVER", route_call_id=None, **extra):
+def _upload(
+    client, *, file=JPEG, context="ROUTE_CALL_COVER", route_call_id=None, **extra
+):
     """POST /api/photos as multipart, mirroring what the frontend sends."""
     data = {"context": context, **extra}
     if route_call_id is not None:
@@ -63,9 +65,7 @@ def test_non_organizer_returns_403(client_db, as_user, make_user, db_session):
 
 
 def test_unknown_route_call_returns_404(client_db, organizer):
-    response = _upload(
-        client_db, route_call_id="00000000-0000-0000-0000-000000000000"
-    )
+    response = _upload(client_db, route_call_id="00000000-0000-0000-0000-000000000000")
 
     assert response.status_code == 404
     assert response.json()["message"] == "Route call not found"

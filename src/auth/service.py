@@ -72,7 +72,9 @@ def generate_test_token(email: str) -> TestTokenData:
 
     return TestTokenData(
         user_id=clerk_user.id,
-        email=clerk_user.email_addresses[0].email_address if clerk_user.email_addresses else email,
+        email=clerk_user.email_addresses[0].email_address
+        if clerk_user.email_addresses
+        else email,
         session_id=session.id,
         token=token_response.jwt,
         warning="This endpoint should be removed in production",

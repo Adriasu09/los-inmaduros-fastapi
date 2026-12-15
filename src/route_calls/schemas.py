@@ -73,8 +73,12 @@ class RouteCallCreateIn(CamelModel):
 
     @model_validator(mode="after")
     def _check_meeting_points(self) -> "RouteCallCreateIn":
-        primary = sum(1 for p in self.meeting_points if p.type is MeetingPointType.PRIMARY)
-        secondary = sum(1 for p in self.meeting_points if p.type is MeetingPointType.SECONDARY)
+        primary = sum(
+            1 for p in self.meeting_points if p.type is MeetingPointType.PRIMARY
+        )
+        secondary = sum(
+            1 for p in self.meeting_points if p.type is MeetingPointType.SECONDARY
+        )
         if primary != 1:
             raise ValueError("Exactly one PRIMARY meeting point is required")
         if secondary > 1:

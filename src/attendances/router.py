@@ -89,9 +89,7 @@ def get_route_call_attendances(route_call_id: UUID, db: DbSession):
     response_model=ApiResponse[list[MyAttendanceOut]],
     response_model_exclude_unset=True,
 )
-def get_user_attendances(
-    user: CurrentUser, db: DbSession
-):
+def get_user_attendances(user: CurrentUser, db: DbSession):
     attendances = service.get_user_attendances(db, user.id)
     return ApiResponse[list[MyAttendanceOut]](
         success=True, data=attendances, count=len(attendances)

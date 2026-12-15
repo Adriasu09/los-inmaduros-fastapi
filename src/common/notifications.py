@@ -23,10 +23,28 @@ _MADRID = ZoneInfo("Europe/Madrid")
 
 # Hardcoded (not locale.setlocale): locale availability differs between the dev
 # machine and Render, and process-wide locale state is a hazard not worth it here.
-_WEEKDAYS_ES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+_WEEKDAYS_ES = [
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado",
+    "Domingo",
+]
 _MONTHS_ES = [
-    "ene", "feb", "mar", "abr", "may", "jun",
-    "jul", "ago", "sep", "oct", "nov", "dic",
+    "ene",
+    "feb",
+    "mar",
+    "abr",
+    "may",
+    "jun",
+    "jul",
+    "ago",
+    "sep",
+    "oct",
+    "nov",
+    "dic",
 ]
 
 
@@ -127,7 +145,9 @@ def _build_caption(
 
     secondary_block = None
     if secondary_point_name:
-        secondary_lines = [f"• SEGUNDO Punto de encuentro: {_escape(secondary_point_name)}"]
+        secondary_lines = [
+            f"• SEGUNDO Punto de encuentro: {_escape(secondary_point_name)}"
+        ]
         if secondary_point_time is not None:
             secondary_lines.append(f"• Hora: {_format_time_es(secondary_point_time)} h")
         secondary_block = "\n".join(secondary_lines)
@@ -210,14 +230,12 @@ def notify_route_call_created(
         _post("sendMessage", {"text": caption, "parse_mode": "HTML"})
 
 
-def _announce(heading: str, *, title: str, date_route: datetime, link: str | None) -> None:
+def _announce(
+    heading: str, *, title: str, date_route: datetime, link: str | None
+) -> None:
     """Shared shape for the cancel/update/delete announcements: heading + title +
     date, with the detail link ONLY when the route call still exists to link to."""
-    text = (
-        f"<b>{heading}</b>\n\n"
-        f"<b>{_escape(title)}</b>\n"
-        f"📅 {_format_when(date_route)}"
-    )
+    text = f"<b>{heading}</b>\n\n<b>{_escape(title)}</b>\n📅 {_format_when(date_route)}"
     if link:
         text += f"\n\n{link}"
     _post("sendMessage", {"text": text, "parse_mode": "HTML"})

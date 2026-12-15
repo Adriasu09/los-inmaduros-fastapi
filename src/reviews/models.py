@@ -39,4 +39,3 @@ class Review(Base):
 
     route: Mapped["Route"] = relationship("Route", back_populates="reviews")
     user: Mapped["User"] = relationship("User", back_populates="reviews")
-

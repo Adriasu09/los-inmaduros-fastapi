@@ -98,8 +98,10 @@ def organizer(as_user, db_session):
 @pytest.fixture()
 def client_db(db_session):
     """Client whose endpoints use the transactional bubble session (zero residue)."""
+
     def override_get_db():
         yield db_session
+
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
         yield c
@@ -137,9 +139,11 @@ def users_table_residue_guard():
 @pytest.fixture()
 def make_user(db_session):
     """Factory: persist a synthetic user inside the savepoint bubble."""
+
     def _make(role: UserRole = UserRole.USER) -> User:
         user = fake_user(role)
         db_session.add(user)
         db_session.commit()  # savepoint: evaporates on rollback
         return user
+
     return _make

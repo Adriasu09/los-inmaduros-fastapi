@@ -3,6 +3,7 @@
 Import THIS module (not each models.py) wherever the full model
 registry is needed: Alembic's env.py, tests, etc.
 """
+
 from src.attendances.models import Attendance
 from src.auth.models import User
 from src.favorites.models import Favorite

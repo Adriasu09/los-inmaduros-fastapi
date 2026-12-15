@@ -81,8 +81,15 @@ def test_me_returns_current_user(client, as_user):
     assert data["role"] == "USER"
     # Exactly the 9 contract fields: guards against leaking an internal field
     assert set(data.keys()) == {
-        "id", "clerkId", "email", "name", "lastName",
-        "imageUrl", "role", "createdAt", "updatedAt",
+        "id",
+        "clerkId",
+        "email",
+        "name",
+        "lastName",
+        "imageUrl",
+        "role",
+        "createdAt",
+        "updatedAt",
     }
 
 
@@ -193,7 +200,10 @@ def test_test_token_unknown_email_returns_404(client, monkeypatch):
     response = client.post("/api/auth/test-token", json={"email": "ghost@example.com"})
 
     assert response.status_code == 404
-    assert response.json()["message"] == "User not found. Create user in Clerk dashboard first."
+    assert (
+        response.json()["message"]
+        == "User not found. Create user in Clerk dashboard first."
+    )
 
 
 # --- Scenario: The test-token endpoint is disabled in production ---
@@ -217,7 +227,9 @@ def test_user_sync_race_returns_rival_user(db_session, monkeypatch):
         db_session.commit()
         return SimpleNamespace(
             email_addresses=[SimpleNamespace(email_address="loser@example.com")],
-            first_name=None, last_name=None, image_url=None,
+            first_name=None,
+            last_name=None,
+            image_url=None,
         )
 
     monkeypatch.setattr(auth_service.clerk.users, "get", rival_wins_meanwhile)
@@ -228,7 +240,9 @@ def test_user_sync_race_returns_rival_user(db_session, monkeypatch):
     assert user.email == "rival@example.com"
 
 
-TEST_WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"test-secret-for-auth-suite-32b!!").decode()
+TEST_WEBHOOK_SECRET = (
+    "whsec_" + base64.b64encode(b"test-secret-for-auth-suite-32b!!").decode()
+)
 
 
 def signed_webhook_headers(payload: str, secret: str = TEST_WEBHOOK_SECRET) -> dict:
@@ -245,24 +259,28 @@ def signed_webhook_headers(payload: str, secret: str = TEST_WEBHOOK_SECRET) -> d
 
 # --- D14: Clerk webhook keeps the users mirror fresh ---
 def test_webhook_user_updated_refreshes_user(client_db, db_session, monkeypatch):
-    monkeypatch.setattr(auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
+    monkeypatch.setattr(
+        auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET
+    )
     clerk_id = f"user_{uuid4().hex[:12]}"
     db_session.add(User(clerk_id=clerk_id, email="old@example.com", name="Old"))
     db_session.commit()
 
-    payload = json.dumps({
-        "type": "user.updated",
-        "data": {
-            "id": clerk_id,
-            "first_name": "Fresh",
-            "last_name": "Name",
-            "image_url": "https://img.example.com/new.png",
-            "email_addresses": [
-                {"id": "em_1", "email_address": "fresh@example.com"},
-            ],
-            "primary_email_address_id": "em_1",
-        },
-    })
+    payload = json.dumps(
+        {
+            "type": "user.updated",
+            "data": {
+                "id": clerk_id,
+                "first_name": "Fresh",
+                "last_name": "Name",
+                "image_url": "https://img.example.com/new.png",
+                "email_addresses": [
+                    {"id": "em_1", "email_address": "fresh@example.com"},
+                ],
+                "primary_email_address_id": "em_1",
+            },
+        }
+    )
     response = client_db.post(
         "/api/webhooks/clerk", content=payload, headers=signed_webhook_headers(payload)
     )
@@ -276,7 +294,9 @@ def test_webhook_user_updated_refreshes_user(client_db, db_session, monkeypatch)
 
 
 def test_webhook_invalid_signature_returns_401(client, monkeypatch):
-    monkeypatch.setattr(auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
+    monkeypatch.setattr(
+        auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET
+    )
     payload = json.dumps({"type": "user.updated", "data": {}})
     forged = "whsec_" + base64.b64encode(b"attacker-guessed-secret-wrong!!!").decode()
 
@@ -299,9 +319,13 @@ def test_webhook_unconfigured_returns_404(client, monkeypatch):
 
 
 def test_webhook_unknown_user_is_ignored(client_db, db_session, monkeypatch):
-    monkeypatch.setattr(auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
+    monkeypatch.setattr(
+        auth_service.settings, "CLERK_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET
+    )
     clerk_id = f"user_{uuid4().hex[:12]}"
-    payload = json.dumps({"type": "user.updated", "data": {"id": clerk_id, "email_addresses": []}})
+    payload = json.dumps(
+        {"type": "user.updated", "data": {"id": clerk_id, "email_addresses": []}}
+    )
 
     response = client_db.post(
         "/api/webhooks/clerk", content=payload, headers=signed_webhook_headers(payload)

@@ -69,9 +69,7 @@ class RouteCall(Base):
         "updatedAt", default=utcnow, onupdate=utcnow
     )
 
-    route: Mapped["Route | None"] = relationship(
-        "Route", back_populates="route_calls"
-    )
+    route: Mapped["Route | None"] = relationship("Route", back_populates="route_calls")
     organizer: Mapped["User"] = relationship(
         "User", back_populates="organized_route_calls"
     )

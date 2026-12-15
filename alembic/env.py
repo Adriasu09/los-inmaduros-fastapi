@@ -25,9 +25,11 @@ config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 
+
 def include_object(object, name, type_, reflected, compare_to):
     """Keep Alembic away from tables that are not ours (Prisma's bookkeeping)."""
     return not (type_ == "table" and name == "_prisma_migrations")
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -75,7 +77,8 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata,
+            connection=connection,
+            target_metadata=target_metadata,
             include_object=include_object,
         )
 
