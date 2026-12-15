@@ -1,11 +1,8 @@
-from datetime import datetime, timezone
-from typing import Annotated, Generic, TypeVar
+from datetime import UTC, datetime
+from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, PlainSerializer
 from pydantic.alias_generators import to_camel
-
-# The "hole" in the generic: T = whatever type `data` carries in each response.
-T = TypeVar("T")
 
 
 class CamelModel(BaseModel):
@@ -29,8 +26,12 @@ class Pagination(CamelModel):
     has_previous_page: bool
 
 
-class ApiResponse(BaseModel, Generic[T]):
-    """Envelope for ALL API responses — the frontend depends on this shape."""
+class ApiResponse[T](BaseModel):
+    """Envelope for ALL API responses — the frontend depends on this shape.
+
+    `[T]` (PEP 695, Python 3.12) declares the generic "hole": T is whatever
+    type `data` carries in each response (e.g. ApiResponse[RouteListItem]).
+    """
 
     success: bool
     data: T | None = None
@@ -47,7 +48,7 @@ def _serialize_utc_z(dt: datetime) -> str:
     double offset like '...000+00:00Z' (which JS parses as Invalid Date).
     """
     if dt.tzinfo is not None:
-        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        dt = dt.astimezone(UTC).replace(tzinfo=None)
     return dt.isoformat(timespec="milliseconds") + "Z"
 
 
@@ -55,9 +56,9 @@ UTCDateTime = Annotated[datetime, PlainSerializer(_serialize_utc_z, return_type=
 
 
 def _normalize_to_naive_utc(value: object) -> object:
-    """Convert incoming aware datetimes to naive UTC (project convention for storage)."""
+    """Convert incoming aware datetimes to naive UTC (project storage convention)."""
     if isinstance(value, datetime) and value.tzinfo is not None:
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.astimezone(UTC).replace(tzinfo=None)
     return value
 
 

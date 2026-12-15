@@ -33,7 +33,9 @@ def upload_photo(
     # 3. A cover needs its route call (Express' Zod refinement, 400 not 404).
     if route_call_id is None:
         raise BadRequestError(
-            "routeCallId is required for ROUTE_CALL_COVER and ROUTE_CALL_GALLERY contexts"
+            # Adjacent literals are joined at compile time: the message is unchanged
+            "routeCallId is required for ROUTE_CALL_COVER "
+            "and ROUTE_CALL_GALLERY contexts"
         )
 
     # 4. The route call must exist.

@@ -24,6 +24,7 @@ def test_unknown_route_returns_error_envelope(client):
     assert body["success"] is False
     assert "message" in body
 
+
 def test_unhandled_exception_returns_500_envelope():
     # Isolated mini-app with the SAME handlers as the real one,
     # plus a route that blows up (we never mount this on the real app).

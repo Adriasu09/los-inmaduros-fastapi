@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Any, ClassVar
 
 from fastapi import Depends
 from sqlalchemy import Text, create_engine
@@ -17,7 +17,9 @@ SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
-    type_annotation_map = {str: Text}
+
+    # ClassVar: shared configuration read by SQLAlchemy, not a per-instance field
+    type_annotation_map: ClassVar[dict[Any, Any]] = {str: Text}
 
 
 def get_db():
@@ -36,4 +38,4 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 def utcnow() -> datetime:
     """Naive UTC timestamp, matching the Prisma-created timestamp columns."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)

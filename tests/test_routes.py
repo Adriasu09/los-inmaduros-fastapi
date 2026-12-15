@@ -36,8 +36,10 @@ def add_photo(db, route_id: str, status: PhotoStatus) -> Photo:
     user = fake_user()
     db.add(user)
     photo = Photo(
-        route_id=route_id, user_id=user.id,
-        image_url=f"http://test.local/{status.value.lower()}.jpg", status=status,
+        route_id=route_id,
+        user_id=user.id,
+        image_url=f"http://test.local/{status.value.lower()}.jpg",
+        status=status,
     )
     db.add(photo)
     db.flush()
@@ -73,8 +75,15 @@ def test_detail_by_slug_includes_every_contract_block(client_db, route):
 
     assert body["success"] is True
     for key in (
-        "description", "level", "mapEmbedUrl", "gpxFileUrl",
-        "averageRating", "_count", "reviews", "photos", "reviewsPagination",
+        "description",
+        "level",
+        "mapEmbedUrl",
+        "gpxFileUrl",
+        "averageRating",
+        "_count",
+        "reviews",
+        "photos",
+        "reviewsPagination",
     ):
         assert key in data, f"missing block: {key}"
 
@@ -104,7 +113,7 @@ def test_reviews_pagination_returns_the_requested_page(client_db, db_session, ro
     assert block["limit"] == 10
     assert block["totalCount"] == existing + 25
     assert block["hasPreviousPage"] is True
-    assert block["hasNextPage"] is (2 < -(-(existing + 25) // 10))  # ceil
+    assert block["hasNextPage"] is (-(-(existing + 25) // 10) > 2)  # ceil
 
 
 # Scenario: Only active photos are shown in the route detail

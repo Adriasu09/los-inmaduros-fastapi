@@ -24,7 +24,36 @@ dev = [
     "httpx>=0.28.1",
     "httpx2>=2.5.0",
     "pytest>=9.1.1",
+    "ruff>=0.17.7",
 ]
 
 [tool.fastapi]
 entrypoint = "src.main:app"
+
+# --- Ruff: linter + formatter (T-59) -----------------------------------------
+# Run: `uv run ruff check .` (lint) · `uv run ruff check --fix .` · `uv run ruff format .`
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+# Read-only reference clones and local tooling: never ours to lint
+extend-exclude = ["reference", "plans", ".claude"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused imports/variables, undefined names
+    "I",    # isort: import order (PEP 8 groups)
+    "B",    # flake8-bugbear: likely bugs and design problems
+    "UP",   # pyupgrade: modern syntax for our Python version
+    "SIM",  # flake8-simplify
+    "RUF",  # Ruff-specific rules
+    "FAST", # FastAPI: Annotated dependencies, redundant response_model... (D12)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic generates the migration header and its imports: keep them as generated
+"alembic/versions/*" = ["F401", "W291"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "tests"]

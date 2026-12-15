@@ -1,14 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy.orm import Session
 
 from src.auth import service
-from src.auth.deps import get_current_user
-from src.auth.models import User
+from src.auth.deps import CurrentUser
 from src.auth.schemas import TestTokenData, TestTokenRequest, UserOut
 from src.common.rate_limit import AUTH_LIMIT, AUTH_LIMIT_MESSAGE, limiter
-from src.core.database import get_db
+from src.core.database import DbSession
 from src.core.schemas import ApiResponse
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -20,7 +18,7 @@ webhook_router = APIRouter(prefix="/api/webhooks", tags=["Webhooks"])
     response_model=ApiResponse[UserOut],
     response_model_exclude_unset=True,
 )
-def get_me(user: Annotated[User, Depends(get_current_user)]):
+def get_me(user: CurrentUser):
     """The local user of the current session"""
     return ApiResponse[UserOut](success=True, data=UserOut.model_validate(user))
 
@@ -54,7 +52,7 @@ async def get_raw_body(request: Request) -> bytes:
 def clerk_webhook(
     request: Request,
     payload: Annotated[bytes, Depends(get_raw_body)],
-    db: Annotated[Session, Depends(get_db)],
+    db: DbSession,
 ):
     """D14: Clerk notifies profile changes; we refresh our users mirror."""
     event = service.verify_clerk_webhook(payload, dict(request.headers))

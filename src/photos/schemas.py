@@ -3,7 +3,8 @@ from src.photos.models import PhotoContext, PhotoStatus
 
 
 class PhotoOut(CamelModel):
-    """Full photo row — Prisma had no `select` on photos, so Express emitted every column."""
+    """Full photo row: Prisma had no `select` on photos, so Express emitted every
+    column."""
 
     id: str
     context: PhotoContext

@@ -7,7 +7,7 @@ from src.attendances.models import AttendanceStatus
 from src.auth.schemas import UserPublicOut
 from src.core.database import utcnow
 from src.core.schemas import CamelModel, UTCDateTime, UTCDateTimeIn
-from src.route_calls.models import MeetingPointType, RoutePace, RouteCallStatus
+from src.route_calls.models import MeetingPointType, RouteCallStatus, RoutePace
 from src.routes.models import RouteLevel
 
 
@@ -73,8 +73,12 @@ class RouteCallCreateIn(CamelModel):
 
     @model_validator(mode="after")
     def _check_meeting_points(self) -> "RouteCallCreateIn":
-        primary = sum(1 for p in self.meeting_points if p.type is MeetingPointType.PRIMARY)
-        secondary = sum(1 for p in self.meeting_points if p.type is MeetingPointType.SECONDARY)
+        primary = sum(
+            1 for p in self.meeting_points if p.type is MeetingPointType.PRIMARY
+        )
+        secondary = sum(
+            1 for p in self.meeting_points if p.type is MeetingPointType.SECONDARY
+        )
         if primary != 1:
             raise ValueError("Exactly one PRIMARY meeting point is required")
         if secondary > 1:

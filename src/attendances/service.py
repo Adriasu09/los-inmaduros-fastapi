@@ -4,7 +4,6 @@ from sqlalchemy.orm import (
     aliased,
     contains_eager,
     joinedload,
-    selectinload,
 )
 
 from src.attendances.models import Attendance, AttendanceStatus

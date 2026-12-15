@@ -10,10 +10,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import Base, utcnow
 
 if TYPE_CHECKING:
-    from src.auth.models import User
-    from src.routes.models import Route
     from src.attendances.models import Attendance
+    from src.auth.models import User
     from src.photos.models import Photo
+    from src.routes.models import Route
 
 
 class RoutePace(enum.Enum):
@@ -69,9 +69,7 @@ class RouteCall(Base):
         "updatedAt", default=utcnow, onupdate=utcnow
     )
 
-    route: Mapped["Route | None"] = relationship(
-        "Route", back_populates="route_calls"
-    )
+    route: Mapped["Route | None"] = relationship("Route", back_populates="route_calls")
     organizer: Mapped["User"] = relationship(
         "User", back_populates="organized_route_calls"
     )

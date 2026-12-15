@@ -5,7 +5,7 @@ from src.core.database import utcnow
 from src.route_calls.models import RouteCallStatus
 
 # Reuse the synthetic-data helpers from the route-calls suite.
-from tests.test_route_calls import make_route_call, organizer  # noqa: F401
+from tests.test_route_calls import make_route_call
 
 
 def test_scheduler_transitions_only_the_overdue_ones(db_session, organizer):
@@ -30,7 +30,13 @@ def test_scheduler_transitions_only_the_overdue_ones(db_session, organizer):
 
     run_status_transitions(db_session)
 
-    for rc in (just_started, still_future, ongoing_recent, ongoing_old, scheduled_long_ago):
+    for rc in (
+        just_started,
+        still_future,
+        ongoing_recent,
+        ongoing_old,
+        scheduled_long_ago,
+    ):
         db_session.refresh(rc)
 
     assert just_started.status is RouteCallStatus.ONGOING  # past start

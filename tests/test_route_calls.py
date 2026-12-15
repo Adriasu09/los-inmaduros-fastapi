@@ -30,15 +30,6 @@ def valid_payload(**overrides) -> dict:
     return payload
 
 
-@pytest.fixture()
-def organizer(as_user, db_session):
-    """The authenticated fake user, persisted inside the savepoint bubble:
-    the POST inserts a real row whose organizerId FK must exist."""
-    db_session.add(as_user)
-    db_session.commit()  # savepoint, evaporates on rollback
-    return as_user
-
-
 def make_route_call(db_session, organizer, status, date_route) -> RouteCall:
     """Synthetic listing row (no meeting points needed for filter tests)."""
     route_call = RouteCall(
@@ -56,9 +47,7 @@ def make_route_call(db_session, organizer, status, date_route) -> RouteCall:
 
 def make_attendance(db_session, route_call, user, status=AttendanceStatus.CONFIRMED):
     """Synthetic attendance row inside the savepoint bubble."""
-    attendance = Attendance(
-        route_call_id=route_call.id, user_id=user.id, status=status
-    )
+    attendance = Attendance(route_call_id=route_call.id, user_id=user.id, status=status)
     db_session.add(attendance)
     db_session.commit()
     return attendance
@@ -119,9 +108,7 @@ def test_create_with_unknown_route_returns_404(client_db, organizer):
 def test_create_with_past_date_returns_400(client_db, organizer):
     past = (utcnow() - timedelta(days=1)).isoformat() + "Z"
 
-    response = client_db.post(
-        "/api/route-calls", json=valid_payload(dateRoute=past)
-    )
+    response = client_db.post("/api/route-calls", json=valid_payload(dateRoute=past))
 
     assert response.status_code == 400
     assert response.json()["success"] is False
@@ -130,15 +117,13 @@ def test_create_with_past_date_returns_400(client_db, organizer):
 @pytest.mark.parametrize(
     "points",
     [
-        [SECONDARY_POINT],                                # zero PRIMARY
-        [PRIMARY_POINT, PRIMARY_POINT],                   # two PRIMARY
+        [SECONDARY_POINT],  # zero PRIMARY
+        [PRIMARY_POINT, PRIMARY_POINT],  # two PRIMARY
         [PRIMARY_POINT, SECONDARY_POINT, SECONDARY_POINT],  # three points
     ],
     ids=["zero-primary", "two-primary", "three-points"],
 )
-def test_create_with_invalid_meeting_points_returns_400(
-    client_db, organizer, points
-):
+def test_create_with_invalid_meeting_points_returns_400(client_db, organizer, points):
     response = client_db.post(
         "/api/route-calls", json=valid_payload(meetingPoints=points)
     )
@@ -211,9 +196,7 @@ def test_invalid_month_returns_400_envelope(client_db):
 def test_list_envelope_includes_pagination(client_db, organizer, db_session):
     make_route_call(db_session, organizer, RouteCallStatus.SCHEDULED, FUTURE)
 
-    response = client_db.get(
-        "/api/route-calls", params={"organizerId": organizer.id}
-    )
+    response = client_db.get("/api/route-calls", params={"organizerId": organizer.id})
 
     body = response.json()
     assert body["success"] is True
@@ -252,9 +235,7 @@ def test_non_organizer_updating_a_completed_route_call_gets_403(
     client_db, as_user, db_session, make_user
 ):
     other = make_user()
-    route_call = make_route_call(
-        db_session, other, RouteCallStatus.COMPLETED, FUTURE
-    )
+    route_call = make_route_call(db_session, other, RouteCallStatus.COMPLETED, FUTURE)
 
     response = client_db.patch(
         f"/api/route-calls/{route_call.id}", json={"title": "Nope"}
@@ -309,9 +290,7 @@ def test_delete_cascades_over_the_meeting_points(client_db, organizer, db_sessio
 
 
 def test_detail_of_unknown_route_call_returns_404(client_db):
-    response = client_db.get(
-        "/api/route-calls/00000000-0000-0000-0000-000000000000"
-    )
+    response = client_db.get("/api/route-calls/00000000-0000-0000-0000-000000000000")
 
     assert response.status_code == 404
     body = response.json()
@@ -330,9 +309,7 @@ def test_detail_with_non_uuid_id_returns_400(client_db):
 # --- PATCH /api/route-calls/{id} -------------------------------------------
 
 
-def test_organizer_updates_their_scheduled_route_call(
-    client_db, organizer, db_session
-):
+def test_organizer_updates_their_scheduled_route_call(client_db, organizer, db_session):
     route_call = make_route_call(
         db_session, organizer, RouteCallStatus.SCHEDULED, FUTURE
     )
@@ -408,9 +385,7 @@ def test_update_with_past_date_returns_400(client_db, organizer, db_session):
 # --- PATCH /api/route-calls/{id}/cancel ------------------------------------
 
 
-def test_organizer_cancels_their_scheduled_route_call(
-    client_db, organizer, db_session
-):
+def test_organizer_cancels_their_scheduled_route_call(client_db, organizer, db_session):
     route_call = make_route_call(
         db_session, organizer, RouteCallStatus.SCHEDULED, FUTURE
     )
@@ -451,9 +426,7 @@ def test_cancel_an_already_cancelled_route_call_returns_400(
     assert response.json()["message"] == "Route call is already cancelled"
 
 
-def test_cancel_a_completed_route_call_returns_400(
-    client_db, organizer, db_session
-):
+def test_cancel_a_completed_route_call_returns_400(client_db, organizer, db_session):
     route_call = make_route_call(
         db_session, organizer, RouteCallStatus.COMPLETED, FUTURE
     )
@@ -472,9 +445,7 @@ def test_update_with_explicit_null_on_required_field_returns_400(
         db_session, organizer, RouteCallStatus.SCHEDULED, FUTURE
     )
 
-    response = client_db.patch(
-        f"/api/route-calls/{route_call.id}", json={field: None}
-    )
+    response = client_db.patch(f"/api/route-calls/{route_call.id}", json={field: None})
 
     assert response.status_code == 400
     assert response.json()["success"] is False

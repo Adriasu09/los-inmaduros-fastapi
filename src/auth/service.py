@@ -9,11 +9,10 @@ from src.auth.schemas import TestTokenData
 from src.core.config import settings
 from src.core.exceptions import NotFoundError, UnauthorizedError
 
-
 TESTING_TEMPLATE = "testing-template"
 
-# Single SDK instance for the whole app (same pattern as the engine in core/database.py):
-# module-level code runs once, on first import.
+# Single SDK instance for the whole app (same pattern as the engine in
+# core/database.py): module-level code runs once, on first import.
 clerk = Clerk(bearer_auth=settings.CLERK_SECRET_KEY)
 
 
@@ -68,15 +67,20 @@ def generate_test_token(email: str) -> TestTokenData:
         session_id=session.id, template_name=TESTING_TEMPLATE
     )
     if token_response.jwt is None:
-        raise RuntimeError("Clerk did not return a token")  # bug/outage -> catch-all 500
+        # Bug or Clerk outage: let the catch-all handler answer a 500
+        raise RuntimeError("Clerk did not return a token")
 
     return TestTokenData(
         user_id=clerk_user.id,
-        email=clerk_user.email_addresses[0].email_address if clerk_user.email_addresses else email,
+        email=clerk_user.email_addresses[0].email_address
+        if clerk_user.email_addresses
+        else email,
         session_id=session.id,
         token=token_response.jwt,
         warning="This endpoint should be removed in production",
-        instructions="Copy this token and use it in Postman: Authorization: Bearer <token>",
+        instructions=(
+            "Copy this token and use it in Postman: Authorization: Bearer <token>"
+        ),
     )
 
 
@@ -89,14 +93,16 @@ def verify_clerk_webhook(payload: bytes, headers: dict) -> dict:
     try:
         return webhook.verify(payload, headers)
     except WebhookVerificationError:
-        raise UnauthorizedError("Invalid webhook signature")
+        # `from None`: the domain error replaces svix's (already handled) one
+        raise UnauthorizedError("Invalid webhook signature") from None
 
 
 def update_user_from_clerk_event(db: Session, data: dict) -> None:
     """D14: refresh our mirror of a user after a Clerk `user.updated` event."""
     user = db.scalar(select(User).where(User.clerk_id == data["id"]))
     if user is None:
-        return  # never logged in here: their first login will snapshot the fresh profile
+        # Never logged in here: their first login will snapshot the fresh profile
+        return
 
     emails = data.get("email_addresses") or []
     primary_id = data.get("primary_email_address_id")

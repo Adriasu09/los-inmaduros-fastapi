@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import cast
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -78,7 +78,7 @@ def start_scheduler() -> BackgroundScheduler:
         _job,
         trigger="interval",
         minutes=1,
-        next_run_time=datetime.now(timezone.utc),
+        next_run_time=datetime.now(UTC),
         id="route_call_status_transitions",
         coalesce=True,
         max_instances=1,

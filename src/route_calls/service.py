@@ -227,9 +227,7 @@ def list_route_calls(
 
     # Past listings read newest-first; upcoming ones, soonest-first (Express parity)
     order = (
-        RouteCall.date_route.desc()
-        if upcoming is False
-        else RouteCall.date_route.asc()
+        RouteCall.date_route.desc() if upcoming is False else RouteCall.date_route.asc()
     )
 
     attendances_count = (
@@ -286,7 +284,9 @@ def get_route_call_by_id(db: Session, route_call_id: str) -> RouteCallDetailOut:
     # while the list above is CONFIRMED-only (improvement candidate)
     total_attendances = _count_attendances(db, route_call_id)
 
-    return _to_route_call_detail_out(route_call, confirmed_attendances, total_attendances)
+    return _to_route_call_detail_out(
+        route_call, confirmed_attendances, total_attendances
+    )
 
 
 def update_route_call(

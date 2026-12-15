@@ -6,10 +6,10 @@ enable it locally with a low limit, and assert the 429 envelope. `reset()` clear
 the shared counters before and after so the test is self-contained.
 """
 
+import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from slowapi.errors import RateLimitExceeded
-import pytest
 
 from src.common.rate_limit import limiter, rate_limit_exceeded_handler
 
